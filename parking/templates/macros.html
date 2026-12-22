@@ -1,0 +1,16 @@
+{% macro field(name, label, values, errors, type="text", hint="", multiline=false) %}
+<div class="mb-3">
+  <label class="form-label" for="{{ name }}">{{ label }}</label>
+  {% set described = name ~ ("-error" if errors.get(name) else "-hint") %}
+  {% set shared %}id="{{ name }}" name="{{ name }}" class="form-control{{ ' is-invalid' if errors.get(name) }}"{% if errors.get(name) or hint %} aria-describedby="{{ described }}"{% endif %}{% endset %}
+  {% if multiline %}
+  <textarea {{ shared }} rows="2" {{ kwargs|xmlattr }}>{{ values.get(name, "") }}</textarea>
+  {% else %}
+  <input type="{{ type }}" {{ shared }} {% if type != "password" %}value="{{ values.get(name, '') }}"{% endif %} {{ kwargs|xmlattr }}>
+  {% endif %}
+  {% if errors.get(name) %}<div class="invalid-feedback" id="{{ name }}-error">{{ errors[name] }}</div>
+  {% elif hint %}<div class="form-text" id="{{ name }}-hint">{{ hint }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}

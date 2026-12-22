@@ -6,7 +6,7 @@ from parking.models import ParkingLot, ParkingSpot, Reservation, User
 from parking.services.setup import init_database
 
 
-def test_admin_is_seeded_once(app):
+def test_admin_is_seeded_once(ctx):
     init_database()
     admins = db.session.scalars(db.select(User).filter_by(role="admin")).all()
     assert len(admins) == 1
@@ -14,7 +14,7 @@ def test_admin_is_seeded_once(app):
     assert admins[0].password_hash != "admin123"
 
 
-def test_database_refuses_two_open_bookings_for_one_spot(app):
+def test_database_refuses_two_open_bookings_for_one_spot(ctx):
     lot = ParkingLot(
         prime_location_name="Dadar", address="Road", pin_code="400014",
         price_per_hour=20, maximum_number_of_spots=1,
@@ -37,7 +37,7 @@ def test_database_refuses_two_open_bookings_for_one_spot(app):
         book("MH01AA0003", "parked")
 
 
-def test_foreign_keys_are_enforced(app):
+def test_foreign_keys_are_enforced(ctx):
     db.session.add(ParkingSpot(lot_id=999, number=1))
     with pytest.raises(IntegrityError):
         db.session.flush()

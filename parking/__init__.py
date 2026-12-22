@@ -1,6 +1,7 @@
 from pathlib import Path
 
-from flask import Flask
+from flask import Flask, render_template
+from flask_wtf.csrf import CSRFError
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
@@ -27,9 +28,49 @@ def create_app(test_config=None):
     login_manager.init_app(app)
     csrf.init_app(app)
 
+    register_login(app)
+    register_routes(app)
+    register_errors(app)
+
     from .services.setup import init_database
 
     with app.app_context():
         init_database()
 
     return app
+
+
+def register_login(app):
+    from .models import User
+
+    login_manager.login_view = "auth.login"
+    login_manager.login_message = "Log in to continue."
+    login_manager.login_message_category = "info"
+
+    @login_manager.user_loader
+    def load_user(user_id):
+        return db.session.get(User, int(user_id))
+
+
+def register_routes(app):
+    from .routes import admin, auth, user
+
+    for module in (auth, admin, user):
+        app.register_blueprint(module.bp)
+
+
+def register_errors(app):
+    def page(code, title, message):
+        return render_template("error.html", title=title, message=message), code
+
+    @app.errorhandler(403)
+    def forbidden(_error):
+        return page(403, "Not allowed", "Your account can't open this page.")
+
+    @app.errorhandler(404)
+    def not_found(_error):
+        return page(404, "Page not found", "This page doesn't exist or was removed.")
+
+    @app.errorhandler(CSRFError)
+    def expired_form(_error):
+        return page(400, "Form expired", "Go back, reload the page and try again.")

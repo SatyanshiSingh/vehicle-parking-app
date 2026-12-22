@@ -16,7 +16,18 @@ def app(tmp_path):
             "ADMIN_PASSWORD": "admin123",
         }
     )
+    yield app
+    with app.app_context():
+        db.engine.dispose()
+
+
+@pytest.fixture
+def ctx(app):
+    """For tests that call models or services directly, without HTTP requests.
+
+    Request tests must not use this: Flask-Login caches the user per context, so
+    a shared one would leak a login from one test client to another.
+    """
     with app.app_context():
         yield app
         db.session.remove()
-        db.engine.dispose()
