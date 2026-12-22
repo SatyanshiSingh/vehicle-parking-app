@@ -1,0 +1,62 @@
+/* Colours come from the car park itself: asphalt, sign blue, bay green and red. */
+:root {
+  --asphalt: #23282d;
+  --sign-blue: #0b5cab;
+  --sign-blue-dark: #084785;
+  --ground: #eef0f1;
+  --line: #cfd4d8;
+  --free: #1d7a46;
+  --free-bg: #dff2e6;
+  --held: #8a5a00;
+  --held-bg: #fdeec7;
+  --taken: #a8321f;
+  --taken-bg: #f9dfda;
+  --plate: #f7c72f;
+}
+
+body {
+  --bs-body-font-family: "Barlow", system-ui, sans-serif;
+  --bs-body-bg: var(--ground);
+  --bs-body-color: var(--asphalt);
+  --bs-link-color-rgb: 11, 92, 171;
+  --bs-link-hover-color-rgb: 8, 71, 133;
+}
+
+h1, h2, h3, .navbar-brand {
+  font-family: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
+  font-weight: 700;
+}
+h1 { font-size: 2rem; margin-bottom: 1rem; }
+h2 { font-size: 1.35rem; }
+
+.app-nav { background: var(--asphalt); }
+.navbar-brand { display: inline-flex; align-items: center; gap: .6rem; }
+.p-sign {
+  display: inline-grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 2px solid #fff;
+  border-radius: .3rem;
+  background: var(--sign-blue);
+}
+.app-nav .nav-link { color: #d7dbde; }
+.app-nav .nav-link:hover, .app-nav .nav-link.active { color: #fff; }
+.app-nav .nav-link.active { text-decoration: underline; text-underline-offset: .4rem; text-decoration-thickness: 2px; }
+
+.btn-primary {
+  --bs-btn-bg: var(--sign-blue);
+  --bs-btn-border-color: var(--sign-blue);
+  --bs-btn-hover-bg: var(--sign-blue-dark);
+  --bs-btn-hover-border-color: var(--sign-blue-dark);
+  --bs-btn-active-bg: var(--sign-blue-dark);
+}
+:focus-visible { outline: 3px solid var(--sign-blue); outline-offset: 2px; }
+
+.narrow { max-width: 28rem; margin-inline: auto; }
+.panel {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  padding: 1.25rem;
+}
