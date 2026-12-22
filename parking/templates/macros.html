@@ -14,3 +14,35 @@
 {% endmacro %}
 
 {% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro lot_card(lot) %}
+<article class="panel lot">
+  <header>
+    <div>
+      <h2>{{ lot.prime_location_name }}</h2>
+      <p>{{ lot.address }}, {{ lot.pin_code }}</p>
+      <p>{{ lot.price_per_hour|rupees }} per hour</p>
+    </div>
+    <div class="lot-actions">
+      <a href="{{ url_for('admin.edit_lot', lot_id=lot.id) }}" aria-label="Edit {{ lot.prime_location_name }}">Edit</a>
+      <a class="link-danger" href="{{ url_for('admin.delete_lot', lot_id=lot.id) }}" aria-label="Delete {{ lot.prime_location_name }}">Delete</a>
+    </div>
+  </header>
+  <p class="fw-semibold mb-2">{{ lot.taken_count }} of {{ lot.spots|length }} taken</p>
+  <div class="bays">
+    {% for spot in lot.spots %}
+    <a class="bay bay-{{ spot.status }}" href="{{ url_for('admin.spot', spot_id=spot.id) }}" aria-label="Spot {{ spot.number }}, {{ {'A': 'available', 'R': 'reserved', 'O': 'occupied'}[spot.status] }}"><span>{{ spot.number }}</span>{{ spot.status }}</a>
+    {% endfor %}
+  </div>
+</article>
+{% endmacro %}
+
+{% macro legend() %}
+<ul class="legend">
+  <li><span class="bay bay-A">A</span> Available</li>
+  <li><span class="bay bay-R">R</span> Reserved, not parked yet</li>
+  <li><span class="bay bay-O">O</span> Occupied</li>
+</ul>
+{% endmacro %}
+
+{% macro plate(number) %}<span class="plate">{{ number }}</span>{% endmacro %}

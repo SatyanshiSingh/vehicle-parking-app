@@ -10,6 +10,7 @@ def app(tmp_path):
         {
             "TESTING": True,
             "SECRET_KEY": "test",
+            "PASSWORD_HASH_METHOD": "pbkdf2:sha256:1",  # keeps tests quick
             "WTF_CSRF_ENABLED": False,
             "SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path / 'test.sqlite3'}",
             "ADMIN_EMAIL": "admin@parking.local",

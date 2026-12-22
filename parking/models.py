@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 
+from flask import current_app
 from flask_login import UserMixin
 from sqlalchemy import CheckConstraint, Index, text
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -29,7 +30,9 @@ class User(UserMixin, db.Model):
     __table_args__ = (CheckConstraint("role IN ('admin', 'user')", name="valid_role"),)
 
     def set_password(self, password):
-        self.password_hash = generate_password_hash(password)
+        self.password_hash = generate_password_hash(
+            password, method=current_app.config["PASSWORD_HASH_METHOD"]
+        )
 
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
