@@ -113,3 +113,21 @@ a.bay:hover { text-decoration: underline; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: .6rem 1.25rem; }
 .facts dt { font-weight: 500; color: #596168; }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
+
+.ticket { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.25rem; }
+.ticket + .ticket { margin-top: .75rem; }
+.ticket-spot {
+  display: grid;
+  place-items: center;
+  min-width: 4.5rem;
+  padding: .4rem .75rem;
+  border: 3px solid var(--sign-blue);
+  border-bottom: 0;
+  color: var(--sign-blue);
+  font: 700 2rem/1 "Barlow Semi Condensed", sans-serif;
+}
+.ticket-spot span { font-size: .85rem; font-weight: 600; }
+.ticket-body { flex: 1 1 16rem; }
+.ticket-body h2, .ticket-body p { margin-bottom: .25rem; }
+.ticket-actions { display: flex; gap: .5rem; }
+.search { display: flex; gap: .5rem; max-width: 32rem; margin-bottom: 1rem; }

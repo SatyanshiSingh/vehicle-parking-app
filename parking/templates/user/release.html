@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf, plate %}
+{% block title %}Release spot{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Release spot {{ booking.spot.number }}?</h1>
+  <form class="panel" method="post">
+    {{ csrf() }}
+    <dl class="facts">
+      <dt>Lot</dt><dd>{{ booking.spot.lot.prime_location_name }}</dd>
+      <dt>Vehicle</dt><dd>{{ plate(booking.vehicle_number) }}</dd>
+      <dt>Parked</dt><dd>{{ booking.parking_timestamp|local_time }}</dd>
+      <dt>Leaving</dt><dd>{{ now|local_time }}</dd>
+      <dt>Charged for</dt><dd>{{ hours }} hour{{ "" if hours == 1 else "s" }} at {{ booking.price_per_hour|rupees }}</dd>
+      <dt>Total</dt><dd class="fs-4 fw-semibold">{{ cost|rupees }}</dd>
+    </dl>
+    <button class="btn btn-primary">Release spot</button>
+    <a class="btn btn-link" href="{{ url_for('user.dashboard') }}">Keep parked</a>
+  </form>
+</div>
+{% endblock %}

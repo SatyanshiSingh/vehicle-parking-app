@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "macros.html" import field, csrf %}
+{% block title %}Book a spot{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Book a spot</h1>
+  <form class="panel" method="post">
+    {{ csrf() }}
+    <dl class="facts">
+      <dt>Lot</dt><dd>{{ lot.prime_location_name }}<br>{{ lot.address }}, {{ lot.pin_code }}</dd>
+      <dt>Price</dt><dd>{{ lot.price_per_hour|rupees }} per hour</dd>
+      <dt>Free now</dt><dd>{{ lot.available_count }} of {{ lot.spots|length }}</dd>
+    </dl>
+    <p>You'll get the first free spot. Charging starts when you mark the vehicle as parked, and each started hour counts as a full hour.</p>
+    {{ field("vehicle_number", "Vehicle number", values, errors, hint="For example, MH12AB1234.", required=true, maxlength=15, autocapitalize="characters", autocomplete="off") }}
+    <button class="btn btn-primary">Reserve spot</button>
+    <a class="btn btn-link" href="{{ url_for('user.dashboard') }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}
