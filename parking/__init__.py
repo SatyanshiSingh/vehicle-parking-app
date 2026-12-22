@@ -1,3 +1,4 @@
+from datetime import timezone
 from pathlib import Path
 
 from flask import Flask, render_template
@@ -31,6 +32,7 @@ def create_app(test_config=None):
     register_login(app)
     register_routes(app)
     register_errors(app)
+    register_filters(app)
 
     from .services.setup import init_database
 
@@ -74,3 +76,17 @@ def register_errors(app):
     @app.errorhandler(CSRFError)
     def expired_form(_error):
         return page(400, "Form expired", "Go back, reload the page and try again.")
+
+
+def register_filters(app):
+    @app.template_filter("local_time")
+    def local_time(value):
+        """Show a stored UTC time in this computer's time zone."""
+        if value is None:
+            return "–"
+        local = value.replace(tzinfo=timezone.utc).astimezone()
+        return local.strftime("%d %b %Y, %I:%M %p")
+
+    @app.template_filter("rupees")
+    def rupees(value):
+        return "–" if value is None else f"₹{value:,}"

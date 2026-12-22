@@ -15,6 +15,7 @@ def load_secret_key(instance_path):
 
 class Config:
     SQLALCHEMY_DATABASE_URI = "sqlite:///parking.sqlite3"
+    PASSWORD_HASH_METHOD = "scrypt"
     SESSION_COOKIE_SAMESITE = "Lax"
 
     # The admin is created with the database. These defaults are for local demos.

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Delete lot{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Delete {{ lot.prime_location_name }}?</h1>
+  <div class="panel">
+    {% if lot.taken_count %}
+    <p>{{ lot.taken_count }} of its spots are in use. You can delete the lot once they're all free.</p>
+    <a class="btn btn-primary" href="{{ url_for('admin.dashboard') }}">Back to lots</a>
+    {% else %}
+    <p>Users won't be able to book its {{ lot.spots|length }} spots any more. Past bookings stay in their history.</p>
+    <form method="post">
+      {{ csrf() }}
+      <button class="btn btn-danger">Delete lot</button>
+      <a class="btn btn-link" href="{{ url_for('admin.dashboard') }}">Cancel</a>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
