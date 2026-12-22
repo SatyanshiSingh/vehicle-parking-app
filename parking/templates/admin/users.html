@@ -1,19 +1,11 @@
 {% extends "base.html" %}
+{% from "macros.html" import users_table %}
 {% block title %}Users{% endblock %}
 {% block content %}
 <h1>Registered users</h1>
 <div class="panel">
   {% if users %}
-  <div class="table-responsive">
-    <table class="table mb-0">
-      <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Address</th><th>Pin code</th></tr></thead>
-      <tbody>
-        {% for user in users %}
-        <tr><td>{{ user.id }}</td><td>{{ user.full_name }}</td><td>{{ user.email }}</td><td>{{ user.address }}</td><td>{{ user.pin_code }}</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+  {{ users_table(users) }}
   {% else %}<p class="mb-0">Nobody has registered yet.</p>{% endif %}
 </div>
 {% endblock %}

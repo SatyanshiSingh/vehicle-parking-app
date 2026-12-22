@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "macros.html" import lot_card, legend, plate, users_table %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<h1>Search</h1>
+<form class="search" method="get" role="search">
+  <label class="visually-hidden" for="by">Search by</label>
+  <select class="form-select w-auto" id="by" name="by">
+    {% for value, label in [("location", "Location or pin code"), ("vehicle", "Vehicle number"), ("user", "User ID, name or email")] %}
+    <option value="{{ value }}"{{ " selected" if kind == value }}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <label class="visually-hidden" for="q">Search text</label>
+  <input class="form-control" type="search" id="q" name="q" value="{{ term }}" required>
+  <button class="btn btn-primary">Search</button>
+</form>
+{% if term and not results %}
+<div class="panel"><p class="mb-0">Nothing matches “{{ term }}”.</p></div>
+{% elif results and kind == "location" %}
+{{ legend() }}
+<div class="lots">{% for lot in results %}{{ lot_card(lot) }}{% endfor %}</div>
+{% elif results and kind == "user" %}
+<div class="panel">{{ users_table(results) }}</div>
+{% elif results %}
+<div class="panel table-responsive">
+  <table class="table align-middle mb-0">
+    <thead><tr><th>Vehicle</th><th>Status</th><th>Spot</th><th>Customer</th><th>Booked</th></tr></thead>
+    <tbody>
+      {% for booking in results %}
+      <tr>
+        <td>{{ plate(booking.vehicle_number) }}</td>
+        <td>{{ booking.status|capitalize }}</td>
+        <td>{% if booking.is_open %}<a href="{{ url_for('admin.spot', spot_id=booking.spot_id) }}">{{ booking.spot.lot.prime_location_name }}, spot {{ booking.spot.number }}</a>{% else %}{{ booking.spot.lot.prime_location_name }}, spot {{ booking.spot.number }}{% endif %}</td>
+        <td>{{ booking.user.full_name }} (ID {{ booking.user.id }})</td>
+        <td>{{ booking.booked_at|local_time }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

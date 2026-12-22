@@ -1,7 +1,7 @@
 from datetime import timezone
 from pathlib import Path
 
-from flask import Flask, render_template
+from flask import Flask, flash, jsonify, redirect, render_template, request, url_for
 from flask_wtf.csrf import CSRFError
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
@@ -42,12 +42,19 @@ def create_app(test_config=None):
     return app
 
 
+def is_api_request():
+    return request.path.startswith("/api/")
+
+
 def register_login(app):
     from .models import User
 
-    login_manager.login_view = "auth.login"
-    login_manager.login_message = "Log in to continue."
-    login_manager.login_message_category = "info"
+    @login_manager.unauthorized_handler
+    def ask_to_log_in():
+        if is_api_request():
+            return jsonify(error="Log in first."), 401
+        flash("Log in to continue.", "info")
+        return redirect(url_for("auth.login"))
 
     @login_manager.user_loader
     def load_user(user_id):
@@ -55,15 +62,21 @@ def register_login(app):
 
 
 def register_routes(app):
-    from .routes import admin, auth, user
+    from .routes import admin, api, auth, user
 
-    for module in (auth, admin, user):
+    for module in (auth, admin, user, api):
         app.register_blueprint(module.bp)
 
 
 def register_errors(app):
     def page(code, title, message):
+        if is_api_request():
+            return jsonify(error=message), code
         return render_template("error.html", title=title, message=message), code
+
+    @app.errorhandler(400)
+    def bad_request(error):
+        return page(400, "Bad request", error.description)
 
     @app.errorhandler(403)
     def forbidden(_error):

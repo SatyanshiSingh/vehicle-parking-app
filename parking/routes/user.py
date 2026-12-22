@@ -2,7 +2,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
 from ..models import Reservation, utcnow
-from ..services import billing, bookings, lots
+from ..services import billing, bookings, lots, summaries
 from ..services.validation import FormError
 from .access import user_required
 
@@ -74,6 +74,12 @@ def release(booking_id):
         hours=billing.billed_hours(booking.parking_timestamp, now),
         cost=billing.cost(booking, now),
     )
+
+
+@bp.get("/summary")
+@user_required
+def summary():
+    return render_template("user/summary.html", data=summaries.for_user(current_user))
 
 
 def change(booking_id, action, message):

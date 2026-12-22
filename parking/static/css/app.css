@@ -12,6 +12,8 @@
   --taken: #a8321f;
   --taken-bg: #f9dfda;
   --plate: #f7c72f;
+  --chart-held: #e3a21a;
+  --chart-free: #2f9e63;
 }
 
 body {
@@ -127,7 +129,20 @@ a.bay:hover { text-decoration: underline; }
   font: 700 2rem/1 "Barlow Semi Condensed", sans-serif;
 }
 .ticket-spot span { font-size: .85rem; font-weight: 600; }
-.ticket-body { flex: 1 1 16rem; }
+.ticket-body { flex: 1 1 10rem; }
 .ticket-body h2, .ticket-body p { margin-bottom: .25rem; }
 .ticket-actions { display: flex; gap: .5rem; }
 .search { display: flex; gap: .5rem; max-width: 32rem; margin-bottom: 1rem; }
+
+.figures { display: flex; flex-wrap: wrap; gap: 1rem 3rem; margin-bottom: 1.5rem; }
+.figures dt { font-weight: 500; color: #596168; }
+.figures dd { margin: 0; font: 700 2rem/1.1 "Barlow Semi Condensed", sans-serif; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; align-items: start; }
+.chart { position: relative; height: calc(var(--rows) * 2.6rem + 3rem); margin-bottom: .75rem; }
+details summary { color: var(--sign-blue); cursor: pointer; }
+@media (max-width: 575px) { .search { flex-wrap: wrap; } .search .form-select { width: 100% !important; } .search .form-control { flex: 1; } }
+
+/* Bootstrap paints these with the page colour; panels are white. */
+.table { --bs-table-bg: transparent; }
+.form-control, .form-select { background-color: #fff; border-color: #9aa3aa; }
+.panel > :last-child, .panel dl:last-child { margin-bottom: 0; }

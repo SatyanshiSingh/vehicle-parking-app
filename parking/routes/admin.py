@@ -2,7 +2,8 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from ..extensions import db
 from ..models import User
-from ..services import billing, lots
+from ..services import billing, lots, summaries
+from ..services.search import search as run_search
 from ..services.validation import FormError
 from .access import admin_required
 
@@ -101,3 +102,21 @@ def users():
         db.select(User).filter_by(role="user").order_by(User.id)
     ).all()
     return render_template("admin/users.html", users=people)
+
+
+@bp.get("/search")
+@admin_required
+def search():
+    kind = request.args.get("by", "location")
+    if kind not in ("location", "vehicle", "user"):
+        kind = "location"
+    term = request.args.get("q", "").strip()
+    return render_template(
+        "admin/search.html", kind=kind, term=term, results=run_search(kind, term)
+    )
+
+
+@bp.get("/summary")
+@admin_required
+def summary():
+    return render_template("admin/summary.html", data=summaries.for_admin())

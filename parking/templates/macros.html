@@ -46,3 +46,16 @@
 {% endmacro %}
 
 {% macro plate(number) %}<span class="plate">{{ number }}</span>{% endmacro %}
+
+{% macro users_table(users) %}
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Address</th><th>Pin code</th></tr></thead>
+      <tbody>
+        {% for user in users %}
+        <tr><td>{{ user.id }}</td><td>{{ user.full_name }}</td><td>{{ user.email }}</td><td>{{ user.address }}</td><td>{{ user.pin_code }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endmacro %}
