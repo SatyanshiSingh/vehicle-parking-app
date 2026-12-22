@@ -18,7 +18,7 @@
       {% if current_user.is_authenticated %}
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
       <div class="collapse navbar-collapse" id="menu">
-        {% set links = [("admin.dashboard", "Lots"), ("admin.users", "Users")] if current_user.is_admin else [("user.dashboard", "Parking")] %}
+        {% set links = [("admin.dashboard", "Lots"), ("admin.users", "Users"), ("admin.search", "Search"), ("admin.summary", "Summary")] if current_user.is_admin else [("user.dashboard", "Parking"), ("user.summary", "Summary")] %}
         <ul class="navbar-nav me-auto">
           {% for endpoint, label in links %}
           <li class="nav-item"><a class="nav-link{{ ' active' if request.endpoint == endpoint }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %} href="{{ url_for(endpoint) }}">{{ label }}</a></li>

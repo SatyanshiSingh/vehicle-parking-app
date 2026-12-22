@@ -11,8 +11,8 @@
     <div class="ticket-spot"><span>Spot</span>{{ booking.spot.number }}</div>
     <div class="ticket-body">
       <h2>{{ booking.spot.lot.prime_location_name }}</h2>
-      <p>{{ plate(booking.vehicle_number) }}
-      {% if booking.status == "parked" %}Parked since {{ booking.parking_timestamp|local_time }}
+      <p>{{ plate(booking.vehicle_number) }}</p>
+      <p>{% if booking.status == "parked" %}Parked since {{ booking.parking_timestamp|local_time }}
       {% else %}Booked {{ booking.booked_at|local_time }}{% endif %}
       · {{ booking.price_per_hour|rupees }} per hour</p>
     </div>
