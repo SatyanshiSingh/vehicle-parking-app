@@ -13,7 +13,20 @@ bp = Blueprint("admin", __name__, url_prefix="/admin")
 @bp.get("/")
 @admin_required
 def dashboard():
-    return render_template("admin/dashboard.html", lots=lots.active_lots())
+    return render_template(
+        "admin/dashboard.html",
+        data=summaries.for_admin(),
+        bookings=summaries.recent_bookings(),
+        user_count=db.session.scalar(
+            db.select(db.func.count(User.id)).filter_by(role="user")
+        ),
+    )
+
+
+@bp.get("/lots")
+@admin_required
+def all_lots():
+    return render_template("admin/lots.html", lots=lots.active_lots())
 
 
 @bp.route("/lots/new", methods=["GET", "POST"])
@@ -27,7 +40,7 @@ def new_lot():
             values, errors = request.form, error.errors
         else:
             flash(f"{lot.prime_location_name} added.", "success")
-            return redirect(url_for("admin.dashboard"))
+            return redirect(url_for("admin.all_lots"))
     page = render_template("admin/lot_form.html", lot=None, values=values, errors=errors)
     return page, 400 if errors else 200
 
@@ -50,7 +63,7 @@ def edit_lot(lot_id):
             values, errors = request.form, error.errors
         else:
             flash(f"{lot.prime_location_name} updated.", "success")
-            return redirect(url_for("admin.dashboard"))
+            return redirect(url_for("admin.all_lots"))
     page = render_template("admin/lot_form.html", lot=lot, values=values, errors=errors)
     return page, 400 if errors else 200
 
@@ -66,7 +79,7 @@ def delete_lot(lot_id):
             flash(f"{name} deleted.", "success")
         except lots.LotError as error:
             flash(str(error), "danger")
-        return redirect(url_for("admin.dashboard"))
+        return redirect(url_for("admin.all_lots"))
     return render_template("admin/lot_delete.html", lot=lot)
 
 
@@ -92,7 +105,7 @@ def delete_spot(spot_id):
         flash(f"Spot {spot.number} deleted.", "success")
     except lots.LotError as error:
         flash(str(error), "danger")
-    return redirect(url_for("admin.dashboard"))
+    return redirect(url_for("admin.all_lots"))
 
 
 @bp.get("/users")

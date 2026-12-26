@@ -76,6 +76,7 @@ def test_admin_pages(app):
     assert admin.post("/admin/lots/new", data=lot_form()).status_code == 302
     page = admin.get("/admin/").text
     assert "Dadar Road" in page and "0 of 3 taken" in page
+    assert "Spot 3, available" in admin.get("/admin/lots").text
     assert "Available" in admin.get("/admin/spots/1").text
     assert "asha@example.com" in admin.get("/admin/users").text
     assert admin.get("/admin/lots/1/edit").status_code == 200

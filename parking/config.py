@@ -13,6 +13,10 @@ def load_secret_key(instance_path):
     return key_file.read_text().strip()
 
 
+# Public: it is in the README, and the login page fills it in while it still works.
+DEMO_ADMIN_PASSWORD = "admin123"
+
+
 class Config:
     SQLALCHEMY_DATABASE_URI = "sqlite:///parking.sqlite3"
     PASSWORD_HASH_METHOD = "scrypt"
@@ -20,4 +24,4 @@ class Config:
 
     # The admin is created with the database. These defaults are for local demos.
     ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@parking.local")
-    ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
+    ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", DEMO_ADMIN_PASSWORD)

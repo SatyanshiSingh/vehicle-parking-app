@@ -1,46 +1,93 @@
+{% from "macros.html" import icon, csrf, avatar %}
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Vehicle Parking{% endblock %} · Vehicle Parking</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@700&family=Figtree:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/duotone/style.css" integrity="sha384-UVFvhZP7fWAENUPOoq61rJg5ef6QZW0k5vpAn71041/QS4STvUcJQCGNhStZLGx9" crossorigin="anonymous">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body>
   <a class="visually-hidden-focusable" href="#main">Skip to content</a>
-  <nav class="navbar navbar-expand-md app-nav" data-bs-theme="dark">
-    <div class="container">
-      <a class="navbar-brand" href="{{ url_for('auth.index') }}"><span class="p-sign" aria-hidden="true">P</span> Vehicle Parking</a>
-      {% if current_user.is_authenticated %}
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
-      <div class="collapse navbar-collapse" id="menu">
-        {% set links = [("admin.dashboard", "Lots"), ("admin.users", "Users"), ("admin.search", "Search"), ("admin.summary", "Summary")] if current_user.is_admin else [("user.dashboard", "Parking"), ("user.summary", "Summary")] %}
-        <ul class="navbar-nav me-auto">
-          {% for endpoint, label in links %}
-          <li class="nav-item"><a class="nav-link{{ ' active' if request.endpoint == endpoint }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %} href="{{ url_for(endpoint) }}">{{ label }}</a></li>
-          {% endfor %}
-        </ul>
-        <div class="d-flex align-items-center gap-3">
-          <a class="nav-link{{ ' active' if request.endpoint == 'auth.profile' }}" href="{{ url_for('auth.profile') }}">{{ current_user.full_name }}</a>
-          <form method="post" action="{{ url_for('auth.logout') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="btn btn-sm btn-outline-light">Log out</button>
-          </form>
-        </div>
+  {% macro messages() %}
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+  <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+    {{ icon({"success": "check-circle", "danger": "x-circle", "warning": "warning"}.get(category, "info")) }}
+    <span>{{ message }}</span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+  {% endfor %}
+  {% endmacro %}
+
+  {% if current_user.is_authenticated %}
+  {% if current_user.is_admin %}
+  {% set links = [
+    ("admin.dashboard", "Dashboard", "squares-four", []),
+    ("admin.all_lots", "Parking lots", "garage", ["admin.new_lot", "admin.edit_lot", "admin.delete_lot", "admin.spot"]),
+    ("admin.users", "Users", "users-three", []),
+    ("admin.search", "Search", "magnifying-glass", []),
+    ("admin.summary", "Reports", "chart-bar", []),
+  ] %}
+  {% else %}
+  {% set links = [
+    ("user.dashboard", "My parking", "car-profile", ["user.book", "user.release"]),
+    ("user.summary", "Spending", "wallet", []),
+    ("auth.profile", "Profile", "user-circle", []),
+  ] %}
+  {% endif %}
+  <div class="shell">
+    <div class="sidebar offcanvas-lg offcanvas-start" id="menu" tabindex="-1" aria-label="Menu">
+      <div class="sidebar-inner">
+        <a class="brand" href="{{ url_for('auth.index') }}"><span class="p-sign" aria-hidden="true">P</span> Vehicle Parking</a>
+        <nav aria-label="Main">
+          <ul class="side-nav">
+            {% for endpoint, label, symbol, children in links %}
+            <li><a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint or request.endpoint in children %} aria-current="page"{% endif %}>{{ icon(symbol) }} {{ label }}</a></li>
+            {% endfor %}
+          </ul>
+        </nav>
+        <form class="mt-auto" method="post" action="{{ url_for('auth.logout') }}">
+          {{ csrf() }}
+          <button class="side-out">{{ icon("sign-out") }} Log out</button>
+        </form>
       </div>
-      {% endif %}
     </div>
-  </nav>
-  <main class="container py-4" id="main">
-    {% for category, message in get_flashed_messages(with_categories=true) %}
-    <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
-    {% endfor %}
-    {% block content %}{% endblock %}
-  </main>
+    <div>
+      <header class="topbar">
+        <button class="menu-button d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#menu" aria-controls="menu" aria-label="Open menu">{{ icon("list") }}</button>
+        <form class="control" method="get" role="search" action="{{ url_for('admin.search') if current_user.is_admin else url_for('user.dashboard', _anchor='find') }}">
+          {{ icon("magnifying-glass") }}
+          {% if current_user.is_admin %}<input type="hidden" name="by" value="vehicle">{% endif %}
+          {% set hint = "Find a vehicle number" if current_user.is_admin else "Find a location or pin code" %}
+          <input class="form-control" type="search" name="q" placeholder="{{ hint }}" aria-label="{{ hint }}"{% if current_user.is_admin %} required{% elif term %} value="{{ term }}"{% endif %}>
+        </form>
+        <a class="who" href="{{ url_for('auth.profile') }}" aria-label="Your profile, {{ current_user.full_name }}">{{ avatar(current_user.full_name) }}<span><strong>{{ current_user.full_name }}</strong><small>{{ "Admin" if current_user.is_admin else current_user.email }}</small></span></a>
+      </header>
+      <main class="content" id="main">
+        {{ messages() }}
+        {{ self.content() }}
+      </main>
+    </div>
+  </div>
+  {% else %}
+  <div class="gate">
+    <div class="gate-side" aria-hidden="true">
+      <span class="brand"><span class="p-sign">P</span> Vehicle Parking</span>
+      <p class="display">Know your spot before you get there.</p>
+    </div>
+    <main class="gate-main" id="main">
+      <a class="brand" href="{{ url_for('auth.index') }}"><span class="p-sign" aria-hidden="true">P</span> Vehicle Parking</a>
+      {{ messages() }}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  {% endif %}
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
   {% block scripts %}{% endblock %}
 </body>

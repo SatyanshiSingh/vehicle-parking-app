@@ -14,11 +14,14 @@ bp = Blueprint("user", __name__, url_prefix="/my")
 def dashboard():
     term = request.args.get("q", "").strip()
     records = bookings.history(current_user)
+    open_bookings = [r for r in records if r.is_open]
     return render_template(
         "user/dashboard.html",
         term=term,
         lots=bookings.search_lots(term),
-        open_bookings=[r for r in records if r.is_open],
+        open_bookings=open_bookings,
+        costs={r.id: billing.cost(r) for r in open_bookings},
+        totals=summaries.for_user(current_user),
         past_bookings=[r for r in records if not r.is_open],
     )
 

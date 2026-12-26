@@ -1,21 +1,25 @@
 {% extends "base.html" %}
-{% from "macros.html" import csrf, plate %}
+{% from "macros.html" import csrf, icon, plate, back, lot_cover %}
 {% block title %}Release spot{% endblock %}
 {% block content %}
 <div class="narrow">
-  <h1>Release spot {{ booking.spot.number }}?</h1>
+  {{ back(url_for("user.dashboard"), "My parking") }}
+  <div class="page-head"><h1>Release spot {{ booking.spot.number }}?</h1></div>
   <form class="panel" method="post">
     {{ csrf() }}
+    {{ lot_cover(booking.spot.lot) }}
     <dl class="facts">
-      <dt>Lot</dt><dd>{{ booking.spot.lot.prime_location_name }}</dd>
-      <dt>Vehicle</dt><dd>{{ plate(booking.vehicle_number) }}</dd>
-      <dt>Parked</dt><dd>{{ booking.parking_timestamp|local_time }}</dd>
-      <dt>Leaving</dt><dd>{{ now|local_time }}</dd>
-      <dt>Charged for</dt><dd>{{ hours }} hour{{ "" if hours == 1 else "s" }} at {{ booking.price_per_hour|rupees }}</dd>
-      <dt>Total</dt><dd class="fs-4 fw-semibold">{{ cost|rupees }}</dd>
+      <dt>{{ icon("map-pin") }} Lot</dt><dd>{{ booking.spot.lot.prime_location_name }}</dd>
+      <dt>{{ icon("car-profile") }} Vehicle</dt><dd>{{ plate(booking.vehicle_number) }}</dd>
+      <dt>{{ icon("clock") }} Parked</dt><dd>{{ booking.parking_timestamp|local_time }}</dd>
+      <dt>{{ icon("sign-out") }} Leaving</dt><dd>{{ now|local_time }}</dd>
+      <dt>{{ icon("timer") }} Charged for</dt><dd>{{ hours }} hour{{ "" if hours == 1 else "s" }} at {{ booking.price_per_hour|rupees }}</dd>
+      <dt>{{ icon("money-wavy") }} Total</dt><dd class="total">{{ cost|rupees }}</dd>
     </dl>
-    <button class="btn btn-primary">Release spot</button>
-    <a class="btn btn-link" href="{{ url_for('user.dashboard') }}">Keep parked</a>
+    <div class="actions">
+      <button class="btn btn-primary">Release spot</button>
+      <a class="btn btn-quiet" href="{{ url_for('user.dashboard') }}">Keep parked</a>
+    </div>
   </form>
 </div>
 {% endblock %}

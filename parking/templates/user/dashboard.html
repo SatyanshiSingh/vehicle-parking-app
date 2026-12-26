@@ -1,83 +1,94 @@
 {% extends "base.html" %}
-{% from "macros.html" import csrf, plate %}
-{% block title %}Your parking{% endblock %}
+{% from "macros.html" import csrf, icon, art, banner, plate, stat, lot_bar, lot_cover, booking_tag, empty %}
+{% block title %}My parking{% endblock %}
 {% block content %}
-<h1>Your parking</h1>
-
-{% if open_bookings %}
-<section aria-label="Open bookings" class="mb-4">
-  {% for booking in open_bookings %}
-  <article class="panel ticket">
-    <div class="ticket-spot"><span>Spot</span>{{ booking.spot.number }}</div>
-    <div class="ticket-body">
-      <h2>{{ booking.spot.lot.prime_location_name }}</h2>
-      <p>{{ plate(booking.vehicle_number) }}</p>
-      <p>{% if booking.status == "parked" %}Parked since {{ booking.parking_timestamp|local_time }}
-      {% else %}Booked {{ booking.booked_at|local_time }}{% endif %}
-      · {{ booking.price_per_hour|rupees }} per hour</p>
-    </div>
-    <div class="ticket-actions">
-      {% if booking.status == "parked" %}
-      <a class="btn btn-primary" href="{{ url_for('user.release', booking_id=booking.id) }}">Release spot</a>
-      {% else %}
-      <form method="post" action="{{ url_for('user.park', booking_id=booking.id) }}">{{ csrf() }}<button class="btn btn-primary">I've parked</button></form>
-      <form method="post" action="{{ url_for('user.cancel', booking_id=booking.id) }}">{{ csrf() }}<button class="btn btn-outline-secondary">Cancel</button></form>
-      {% endif %}
-    </div>
-  </article>
-  {% endfor %}
-</section>
-{% endif %}
-
-<section class="panel mb-4">
-  <h2>Find a spot</h2>
-  <form class="search" method="get" role="search">
-    <label class="visually-hidden" for="q">Location or pin code</label>
-    <input class="form-control" type="search" id="q" name="q" value="{{ term }}" placeholder="Location or pin code">
-    <button class="btn btn-primary">Search</button>
-  </form>
-  {% if lots %}
-  <div class="table-responsive">
-    <table class="table align-middle mb-0">
-      <thead><tr><th>Location</th><th>Price per hour</th><th>Free spots</th><th><span class="visually-hidden">Action</span></th></tr></thead>
-      <tbody>
-        {% for lot in lots %}
-        <tr>
-          <td><strong>{{ lot.prime_location_name }}</strong><br><span class="text-secondary">{{ lot.address }}, {{ lot.pin_code }}</span></td>
-          <td>{{ lot.price_per_hour|rupees }}</td>
-          <td>{{ lot.available_count }} of {{ lot.spots|length }}</td>
-          <td class="text-end">{% if lot.available_count %}<a class="btn btn-sm btn-primary" href="{{ url_for('user.book', lot_id=lot.id) }}" aria-label="Book at {{ lot.prime_location_name }}">Book</a>{% else %}<span class="tag tag-O">Full</span>{% endif %}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% elif term %}
-  <p class="mb-0">No lots match “{{ term }}”. <a href="{{ url_for('user.dashboard') }}">Show all lots</a></p>
-  {% else %}
-  <p class="mb-0">No parking lots are open yet.</p>
+<div class="stack">
+  {% call banner("Hello, " ~ current_user.full_name.split()[0], "Book a spot now and pay only for the hours you park.") %}
+  <a class="btn btn-accent" href="#find">{{ icon("map-pin") }} Find a spot</a>
+  <a class="btn btn-ghost" href="{{ url_for('user.summary') }}">See spending</a>
+  {% endcall %}
+  {% if open_bookings %}
+  <section class="stack" aria-label="Open bookings">
+    {% for booking in open_bookings %}
+    <article class="panel ticket">
+      <div class="ticket-spot"><div class="bay"><small>Spot</small><strong>{{ booking.spot.number }}</strong></div></div>
+      <div class="ticket-body">
+        <div class="ticket-title"><h2>{{ booking.spot.lot.prime_location_name }}</h2>{{ booking_tag(booking.status) }}</div>
+        <p>{% if booking.status == "parked" %}Since {{ booking.parking_timestamp|local_time }} · {{ costs[booking.id]|rupees }} so far
+        {% else %}Booked {{ booking.booked_at|local_time }}{% endif %} · {{ booking.price_per_hour|rupees }} per hour</p>
+        <div>{{ plate(booking.vehicle_number) }}</div>
+      </div>
+      {{ art("car-side", "ticket-car paint-%d" % (booking.spot_id % 5)) if booking.status == "parked" else art("cone-flat", "ticket-car") }}
+      <div class="actions">
+        {% if booking.status == "parked" %}
+        <a class="btn btn-primary" href="{{ url_for('user.release', booking_id=booking.id) }}">{{ icon("sign-out") }} Release spot</a>
+        {% else %}
+        <form method="post" action="{{ url_for('user.park', booking_id=booking.id) }}">{{ csrf() }}<button class="btn btn-primary">{{ icon("car-profile") }} I've parked</button></form>
+        <form method="post" action="{{ url_for('user.cancel', booking_id=booking.id) }}">{{ csrf() }}<button class="btn btn-quiet">Cancel</button></form>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </section>
   {% endif %}
-</section>
 
-<section class="panel">
-  <h2>History</h2>
-  {% if past_bookings %}
-  <div class="table-responsive">
-    <table class="table align-middle mb-0">
-      <thead><tr><th>ID</th><th>Location</th><th>Vehicle</th><th>Parked</th><th>Left</th><th>Cost</th></tr></thead>
-      <tbody>
-        {% for booking in past_bookings %}
-        <tr>
-          <td>{{ booking.id }}</td>
-          <td>{{ booking.spot.lot.prime_location_name }}, spot {{ booking.spot.number }}</td>
-          <td>{{ plate(booking.vehicle_number) }}</td>
-          {% if booking.status == "cancelled" %}<td colspan="3" class="text-secondary">Cancelled</td>
-          {% else %}<td>{{ booking.parking_timestamp|local_time }}</td><td>{{ booking.leaving_timestamp|local_time }}</td><td>{{ booking.total_cost|rupees }}</td>{% endif %}
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  <div class="stats">
+    {{ stat("Open bookings", open_bookings|length, "car", tone="peach") }}
+    {{ stat("Finished visits", totals.visits, "check") }}
+    {{ stat("Total spent", totals.spent|rupees, "wallet", tone="cream") }}
   </div>
-  {% else %}<p class="mb-0">Your finished bookings will show up here.</p>{% endif %}
-</section>
+
+  <section aria-labelledby="find">
+    <div class="panel-head">
+      <h2 id="find">{{ "Lots matching “" ~ term ~ "”" if term else "Find a spot" }}</h2>
+      {% if term and lots %}<a href="{{ url_for('user.dashboard') }}#find">Show all lots</a>{% endif %}
+    </div>
+    {% if lots %}
+    <div class="lots">
+      {% for lot in lots %}
+      <article class="panel lot">
+        {{ lot_cover(lot) }}
+        <div>
+          <h3 class="h5 mb-0">{{ lot.prime_location_name }}</h3>
+          <p class="lot-meta">{{ icon("map-pin") }} <span>{{ lot.address }}, {{ lot.pin_code }}</span></p>
+        </div>
+        <div>
+          <p class="lot-line"><span class="price">{{ lot.price_per_hour|rupees }} <small>per hour</small></span><span>{{ lot.available_count }} of {{ lot.spots|length }} free</span></p>
+          {{ lot_bar(lot) }}
+        </div>
+        {% if lot.available_count %}<a class="btn btn-primary" href="{{ url_for('user.book', lot_id=lot.id) }}" aria-label="Book at {{ lot.prime_location_name }}">Book a spot</a>
+        {% else %}<span class="btn btn-quiet disabled">Full</span>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    {% elif term %}
+    <div class="panel">{% call empty("search", "No lots match “" ~ term ~ "”.") %}<a href="{{ url_for('user.dashboard') }}#find">Show all lots</a>{% endcall %}</div>
+    {% else %}
+    <div class="panel">{{ empty("parking", "No parking lots are open yet.") }}</div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>History</h2></div>
+    {% if past_bookings %}
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead><tr><th>Vehicle</th><th>Spot</th><th>Parked</th><th>Left</th><th>Status</th><th class="num">Cost</th></tr></thead>
+        <tbody>
+          {% for booking in past_bookings %}
+          <tr>
+            <td>{{ plate(booking.vehicle_number) }}</td>
+            <td class="nowrap">{{ booking.spot.lot.prime_location_name }}, spot {{ booking.spot.number }}</td>
+            <td class="nowrap">{{ booking.parking_timestamp|local_time }}</td>
+            <td class="nowrap">{{ booking.leaving_timestamp|local_time }}</td>
+            <td>{{ booking_tag(booking.status) }}</td>
+            <td class="num">{{ booking.total_cost|rupees }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}{{ empty("timer", "Your finished bookings will show up here.") }}{% endif %}
+  </section>
+</div>
 {% endblock %}

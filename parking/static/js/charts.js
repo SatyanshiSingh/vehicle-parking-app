@@ -5,9 +5,11 @@
   const canvas = (id) => document.getElementById(id);
   if (!document.querySelector(".chart canvas")) return;
 
-  Chart.defaults.font.family = '"Barlow", system-ui, sans-serif';
+  Chart.defaults.font.family = '"Figtree", system-ui, sans-serif';
   Chart.defaults.font.size = 14;
-  Chart.defaults.color = colour("--asphalt");
+  Chart.defaults.color = colour("--muted");
+  Chart.defaults.plugins.tooltip.backgroundColor = colour("--deep");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) Chart.defaults.animation = false;
 
   const response = await fetch(url);
   if (!response.ok) return;
@@ -28,11 +30,11 @@
           x: {
             stacked,
             beginAtZero: true,
-            grid: { color: "#e6e9eb" },
+            grid: { color: "#e6eeec" },
             border: { display: false },
             ticks: { precision: 0, maxTicksLimit: 6, callback: format },
           },
-          y: { stacked, grid: { display: false } },
+          y: { stacked, grid: { display: false }, ticks: { color: colour("--ink") } },
         },
         plugins: {
           legend: { display: datasets.length > 1, position: "bottom", labels: { boxWidth: 14 } },
@@ -42,8 +44,51 @@
     });
   }
 
+  function columns(id, rows, format) {
+    if (!canvas(id)) return;
+    // "T00:00" makes the browser read the date in local time, not UTC.
+    const day = (iso, style) => new Date(iso + "T00:00").toLocaleDateString("en-IN", style);
+    new Chart(canvas(id), {
+      type: "bar",
+      data: {
+        labels: rows.map((row) => day(row.day, { day: "numeric", month: "short" })),
+        datasets: [{
+          label: "Revenue",
+          data: rows.map((row) => row.amount),
+          backgroundColor: colour("--brand"),
+          borderRadius: 4,
+          maxBarThickness: 24,
+        }],
+      },
+      options: {
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        scales: {
+          x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 12 } },
+          y: {
+            beginAtZero: true,
+            suggestedMax: 100,
+            grid: { color: "#e6eeec" },
+            border: { display: false },
+            ticks: { precision: 0, maxTicksLimit: 6, callback: format },
+          },
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            displayColors: false,
+            callbacks: {
+              title: ([item]) => day(rows[item.dataIndex].day, { weekday: "long", day: "numeric", month: "long" }),
+              label: (item) => format(item.raw),
+            },
+          },
+        },
+      },
+    });
+  }
+
   const single = (label, values) => [
-    { label, data: values, backgroundColor: colour("--sign-blue"), borderRadius: 4 },
+    { label, data: values, backgroundColor: colour("--brand"), borderRadius: 4 },
   ];
   const state = (label, key, name) => ({
     label,
@@ -54,12 +99,13 @@
   });
 
   if (data.spots) {
+    columns("daily-chart", data.daily, rupees);
     bars("revenue-chart", data.revenue.map((row) => row.lot),
       single("Revenue", data.revenue.map((row) => row.amount)), rupees);
     bars("spots-chart", data.spots.map((row) => row.lot), [
-      state("Occupied", "occupied", "--taken"),
-      state("Reserved", "reserved", "--chart-held"),
-      state("Available", "available", "--chart-free"),
+      state("Occupied", "occupied", "--fill-taken"),
+      state("Reserved", "reserved", "--fill-held"),
+      state("Available", "available", "--fill-free"),
     ], plain, true);
   } else {
     const lots = data.lots.map((row) => row.lot);

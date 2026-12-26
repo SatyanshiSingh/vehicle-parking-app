@@ -3,18 +3,23 @@
 {% block title %}Profile{% endblock %}
 {% block content %}
 <div class="narrow">
-  <h1>Profile</h1>
-  <p class="text-secondary">{{ current_user.email }}</p>
-  <form class="panel" method="post">
+  <div class="page-head"><div><h1>Profile</h1><p>{{ current_user.email }}</p></div></div>
+  <form class="stack" method="post">
     {{ csrf() }}
-    {{ field("full_name", "Full name", values, errors, required=true, maxlength=100, autocomplete="name") }}
-    {{ field("address", "Address", values, errors, multiline=true, required=true, maxlength=255, autocomplete="street-address") }}
-    {{ field("pin_code", "Pin code", values, errors, required=true, pattern="[1-9][0-9]{5}", title="6-digit pin code", inputmode="numeric", autocomplete="postal-code") }}
-    <h2 class="h5 mt-4">Change password</h2>
-    <p class="form-text">Leave both boxes empty to keep your password.</p>
-    {{ field("current_password", "Current password", values, errors, type="password", autocomplete="current-password") }}
-    {{ field("new_password", "New password", values, errors, type="password", minlength=8, autocomplete="new-password") }}
-    <button class="btn btn-primary">Save profile</button>
+    <section class="panel">
+      <div class="panel-head"><h2>Your details</h2></div>
+      {{ field("full_name", "Full name", values, errors, symbol="user-circle", required=true, maxlength=100, autocomplete="name") }}
+      {{ field("address", "Address", values, errors, symbol="map-pin", multiline=true, required=true, maxlength=255, autocomplete="street-address") }}
+      {{ field("pin_code", "Pin code", values, errors, symbol="mailbox", required=true, pattern="[1-9][0-9]{5}", title="6-digit pin code", inputmode="numeric", autocomplete="postal-code") }}
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Change password</h2><p>Leave both boxes empty to keep your password.</p></div>
+      <div class="fields">
+        {{ field("current_password", "Current password", values, errors, type="password", symbol="lock-key", autocomplete="current-password") }}
+        {{ field("new_password", "New password", values, errors, type="password", symbol="key", minlength=8, autocomplete="new-password") }}
+      </div>
+    </section>
+    <div><button class="btn btn-primary">Save profile</button></div>
   </form>
 </div>
 {% endblock %}

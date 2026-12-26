@@ -1,61 +1,159 @@
-{% macro field(name, label, values, errors, type="text", hint="", multiline=false) %}
-<div class="mb-3">
-  <label class="form-label" for="{{ name }}">{{ label }}</label>
-  {% set described = name ~ ("-error" if errors.get(name) else "-hint") %}
-  {% set shared %}id="{{ name }}" name="{{ name }}" class="form-control{{ ' is-invalid' if errors.get(name) }}"{% if errors.get(name) or hint %} aria-describedby="{{ described }}"{% endif %}{% endset %}
-  {% if multiline %}
-  <textarea {{ shared }} rows="2" {{ kwargs|xmlattr }}>{{ values.get(name, "") }}</textarea>
-  {% else %}
-  <input type="{{ type }}" {{ shared }} {% if type != "password" %}value="{{ values.get(name, '') }}"{% endif %} {{ kwargs|xmlattr }}>
-  {% endif %}
-  {% if errors.get(name) %}<div class="invalid-feedback" id="{{ name }}-error">{{ errors[name] }}</div>
-  {% elif hint %}<div class="form-text" id="{{ name }}-hint">{{ hint }}</div>{% endif %}
+{% macro icon(name) %}<i class="ph-duotone ph-{{ name }}" aria-hidden="true"></i>{% endmacro %}
+
+{# Pictures from static/img/art.svg. The car drawings take their colour from CSS. #}
+{% macro art(name, class="sticker") %}<svg class="{{ class }}" aria-hidden="true"><use href="{{ url_for('static', filename='img/art.svg') }}#{{ name }}"></use></svg>{% endmacro %}
+
+{% macro lot_cover(lot) %}<img class="cover" src="{{ url_for('static', filename='img/lot-%d.svg' % (lot.id % 4)) }}" alt="" width="400" height="120">{% endmacro %}
+
+{% macro page_head(title, picture, note="") %}
+<div class="page-head">
+  <div class="page-title">{{ art(picture) }}<div><h1>{{ title }}</h1>{% if note %}<p>{{ note }}</p>{% endif %}</div></div>
+  {% if caller %}{{ caller() }}{% endif %}
 </div>
+{% endmacro %}
+
+{# Account-type cards for the login and sign-up pages. #}
+{% macro role_cards(label, selected, driver_url) %}
+<nav class="roles" aria-label="{{ label }}">
+  <p aria-hidden="true">{{ label }}</p>
+  {% for role, name, note, symbol, url in [
+    ("driver", "Driver", "Book and park", "car-profile", driver_url),
+    ("admin", "Admin", "Manage the lots", "garage", url_for("auth.login", **{"as": "admin"})),
+  ] %}
+  <a class="role" href="{{ url }}"{% if role == selected %} aria-current="true"{% endif %}>
+    <span class="role-icon">{{ icon(symbol) }}</span>
+    <span><strong>{{ name }}</strong><small>{{ note }}</small></span>
+  </a>
+  {% endfor %}
+</nav>
+{% endmacro %}
+
+{% macro banner(title, note) %}
+<header class="banner">
+  <h1>{{ title }}</h1>
+  <p>{{ note }}</p>
+  <div class="actions">{{ caller() }}</div>
+</header>
 {% endmacro %}
 
 {% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
 
+{% macro avatar(name) %}<span class="avatar avatar-{{ name|length % 4 }}" aria-hidden="true">{{ name|initials }}</span>{% endmacro %}
+
+{% macro plate(number) %}<span class="plate">{{ number }}</span>{% endmacro %}
+
+{% macro back(url, label) %}<a class="back" href="{{ url }}">{{ icon("arrow-left") }} {{ label }}</a>{% endmacro %}
+
+{% macro field(name, label, values, errors, type="text", hint="", multiline=false, symbol="") %}
+<div class="mb-3">
+  <label class="form-label" for="{{ name }}">{{ label }}</label>
+  {% set described = name ~ ("-error" if errors.get(name) else "-hint") %}
+  {% set shared %}id="{{ name }}" name="{{ name }}" class="form-control{{ ' is-invalid' if errors.get(name) }}"{% if errors.get(name) or hint %} aria-describedby="{{ described }}"{% endif %}{% endset %}
+  <div{% if symbol %} class="control"{% endif %}>
+    {% if symbol %}{{ icon(symbol) }}{% endif %}
+    {% if multiline %}
+    <textarea {{ shared }} rows="2" {{ kwargs|xmlattr }}>{{ values.get(name, "") }}</textarea>
+    {% else %}
+    <input type="{{ type }}" {{ shared }} {% if type != "password" %}value="{{ values.get(name, '') }}"{% endif %} {{ kwargs|xmlattr }}>
+    {% endif %}
+  </div>
+  {% if errors.get(name) %}<div class="invalid-feedback d-block" id="{{ name }}-error">{{ errors[name] }}</div>
+  {% elif hint %}<div class="form-text" id="{{ name }}-hint">{{ hint }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro stat(label, value, picture, note="", tone="mint") %}
+<div class="stat stat-{{ tone }}">
+  {{ art(picture) }}
+  <dl class="mb-0"><dt>{{ label }}</dt><dd>{{ value }}</dd>{% if note %}<dd class="note">{{ note }}</dd>{% endif %}</dl>
+</div>
+{% endmacro %}
+
+{% macro empty(picture, message) %}
+<div class="empty">{{ art(picture) }}<p>{{ message }}</p>{% if caller %}{{ caller() }}{% endif %}</div>
+{% endmacro %}
+
+{% set spot_names = {"A": "Available", "R": "Reserved", "O": "Occupied"} %}
+{% set spot_icons = {"A": "check-circle", "R": "clock", "O": "car-profile"} %}
+
+{% macro spot_tag(status) %}<span class="tag tag-{{ status }}">{{ icon(spot_icons[status]) }} {{ spot_names[status] }}</span>{% endmacro %}
+
+{% macro booking_tag(status) %}
+<span class="tag tag-{{ status }}">{{ icon({"reserved": "clock", "parked": "car-profile", "released": "check-circle", "cancelled": "x-circle"}[status]) }} {{ {"released": "Finished"}.get(status, status|capitalize) }}</span>
+{% endmacro %}
+
+{% macro fill_bar(occupied, reserved, available) %}
+<div class="fill-bar" role="img" aria-label="{{ occupied }} occupied, {{ reserved }} reserved, {{ available }} available">
+  {% for status, count in [("O", occupied), ("R", reserved), ("A", available)] if count %}<span class="is-{{ status }}" style="flex: {{ count }}" title="{{ spot_names[status] }}: {{ count }}"></span>{% endfor %}
+</div>
+{% endmacro %}
+
+{% macro lot_bar(lot) %}
+{% set counts = lot.spots|map(attribute="status")|list %}
+{{ fill_bar(counts.count("O"), counts.count("R"), counts.count("A")) }}
+{% endmacro %}
+
+{% macro legend() %}
+<ul class="legend">
+  {% for status in "ORA" %}<li><i class="dot is-{{ status }}"></i> {{ spot_names[status] }}</li>{% endfor %}
+</ul>
+{% endmacro %}
+
 {% macro lot_card(lot) %}
 <article class="panel lot">
+  {{ lot_cover(lot) }}
   <header>
     <div>
       <h2>{{ lot.prime_location_name }}</h2>
-      <p>{{ lot.address }}, {{ lot.pin_code }}</p>
-      <p>{{ lot.price_per_hour|rupees }} per hour</p>
+      <p class="lot-meta">{{ icon("map-pin") }} <span>{{ lot.address }}, {{ lot.pin_code }}</span></p>
     </div>
-    <div class="lot-actions">
-      <a href="{{ url_for('admin.edit_lot', lot_id=lot.id) }}" aria-label="Edit {{ lot.prime_location_name }}">Edit</a>
-      <a class="link-danger" href="{{ url_for('admin.delete_lot', lot_id=lot.id) }}" aria-label="Delete {{ lot.prime_location_name }}">Delete</a>
+    <div class="actions flex-nowrap">
+      <a class="btn btn-quiet btn-icon" href="{{ url_for('admin.edit_lot', lot_id=lot.id) }}" aria-label="Edit {{ lot.prime_location_name }}" title="Edit">{{ icon("pencil-simple") }}</a>
+      <a class="btn btn-quiet btn-icon danger" href="{{ url_for('admin.delete_lot', lot_id=lot.id) }}" aria-label="Delete {{ lot.prime_location_name }}" title="Delete">{{ icon("trash") }}</a>
     </div>
   </header>
-  <p class="fw-semibold mb-2">{{ lot.taken_count }} of {{ lot.spots|length }} taken</p>
+  <div>
+    <p class="lot-line"><span class="price">{{ lot.price_per_hour|rupees }} <small>per hour</small></span><span>{{ lot.taken_count }} of {{ lot.spots|length }} taken</span></p>
+    {{ lot_bar(lot) }}
+  </div>
   <div class="bays">
     {% for spot in lot.spots %}
-    <a class="bay bay-{{ spot.status }}" href="{{ url_for('admin.spot', spot_id=spot.id) }}" aria-label="Spot {{ spot.number }}, {{ {'A': 'available', 'R': 'reserved', 'O': 'occupied'}[spot.status] }}"><span>{{ spot.number }}</span>{{ spot.status }}</a>
+    <a class="bay bay-{{ spot.status }}" href="{{ url_for('admin.spot', spot_id=spot.id) }}" aria-label="Spot {{ spot.number }}, {{ spot_names[spot.status]|lower }}">{% if spot.status == "O" %}{{ art("car-top", "car-top paint-%d" % (spot.id % 5)) }}{% elif spot.status == "R" %}{{ art("cone-flat", "cone") }}{% endif %}{{ spot.number }}</a>
     {% endfor %}
   </div>
 </article>
 {% endmacro %}
 
-{% macro legend() %}
-<ul class="legend">
-  <li><span class="bay bay-A">A</span> Available</li>
-  <li><span class="bay bay-R">R</span> Reserved, not parked yet</li>
-  <li><span class="bay bay-O">O</span> Occupied</li>
-</ul>
+{% macro bookings_table(bookings) %}
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th>Vehicle</th><th>Customer</th><th>Spot</th><th>Booked</th><th>Status</th><th class="num">Cost</th></tr></thead>
+    <tbody>
+      {% for booking in bookings %}
+      {% set place = booking.spot.lot.prime_location_name ~ ", spot " ~ booking.spot.number %}
+      <tr>
+        <td>{{ plate(booking.vehicle_number) }}</td>
+        <td><span class="person">{{ avatar(booking.user.full_name) }} {{ booking.user.full_name }}</span></td>
+        <td class="nowrap">{% if booking.is_open %}<a href="{{ url_for('admin.spot', spot_id=booking.spot_id) }}">{{ place }}</a>{% else %}{{ place }}{% endif %}</td>
+        <td class="nowrap">{{ booking.booked_at|local_time }}</td>
+        <td>{{ booking_tag(booking.status) }}</td>
+        <td class="num">{{ booking.total_cost|rupees }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endmacro %}
 
-{% macro plate(number) %}<span class="plate">{{ number }}</span>{% endmacro %}
-
 {% macro users_table(users) %}
-  <div class="table-responsive">
-    <table class="table mb-0">
-      <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Address</th><th>Pin code</th></tr></thead>
-      <tbody>
-        {% for user in users %}
-        <tr><td>{{ user.id }}</td><td>{{ user.full_name }}</td><td>{{ user.email }}</td><td>{{ user.address }}</td><td>{{ user.pin_code }}</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Address</th><th>Pin code</th></tr></thead>
+    <tbody>
+      {% for user in users %}
+      <tr><td>{{ user.id }}</td><td><span class="person">{{ avatar(user.full_name) }} {{ user.full_name }}</span></td><td>{{ user.email }}</td><td>{{ user.address }}</td><td>{{ user.pin_code }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endmacro %}
