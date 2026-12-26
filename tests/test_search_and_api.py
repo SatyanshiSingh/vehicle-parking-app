@@ -4,7 +4,7 @@ import pytest
 from helpers import USER, login, lot_form, register
 
 from parking.extensions import db
-from parking.models import User
+from parking.models import Reservation, User, utcnow
 from parking.services import bookings, lots, summaries
 
 
@@ -41,6 +41,23 @@ def test_summaries(clients):
     }
     assert admin.get("/admin/summary").status_code == 200
     assert user.get("/my/summary").status_code == 200
+
+
+def test_dashboard_data(app, clients):
+    with app.app_context():
+        # An older visit counts on the day it ended, and a very old one not at all.
+        old = db.session.get(Reservation, 1)
+        for days, expected in [(0, 40), (3, 40), (30, 0)]:
+            old.leaving_timestamp = utcnow() - timedelta(days=days)
+            db.session.commit()
+            daily = summaries.daily_revenue()
+            assert len(daily) == 14
+            assert sum(day["amount"] for day in daily) == expected
+            if expected:
+                assert daily[13 - days]["amount"] == 40
+        newest = summaries.recent_bookings()
+        assert [b.vehicle_number for b in newest] == ["AP310921", "TN318888"]
+        assert len(summaries.recent_bookings(limit=1)) == 1
 
 
 def test_deleted_lots_keep_their_revenue(app, clients):

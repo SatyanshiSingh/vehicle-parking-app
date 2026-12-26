@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, page_head, lot_card, legend, empty %}
+{% block title %}Parking lots{% endblock %}
+{% block content %}
+{% call page_head("Parking lots", "parking", "Select a spot to see who's using it." if lots else "") %}
+<a class="btn btn-primary" href="{{ url_for('admin.new_lot') }}">{{ icon("plus") }} Add lot</a>
+{% endcall %}
+{% if lots %}
+<div class="mb-3">{{ legend() }}</div>
+<div class="lots">{% for lot in lots %}{{ lot_card(lot) }}{% endfor %}</div>
+{% else %}
+<div class="panel">{{ empty("parking", "No parking lots yet. Add one so users can start booking.") }}</div>
+{% endif %}
+{% endblock %}

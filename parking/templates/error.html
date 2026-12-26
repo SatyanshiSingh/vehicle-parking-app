@@ -1,7 +1,9 @@
 {% extends "base.html" %}
+{% from "macros.html" import icon %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-<h1>{{ title }}</h1>
-<p>{{ message }}</p>
-<a class="btn btn-primary" href="{{ url_for('auth.index') }}">Go to home</a>
+<div class="narrow">
+  <div class="page-head"><div><h1>{{ title }}</h1><p>{{ message }}</p></div></div>
+  <a class="btn btn-primary" href="{{ url_for('auth.index') }}">{{ icon("arrow-left") }} Go to home</a>
+</div>
 {% endblock %}

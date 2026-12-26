@@ -1,19 +1,24 @@
 {% extends "base.html" %}
-{% from "macros.html" import field, csrf %}
+{% from "macros.html" import field, csrf, back %}
 {% set heading = "Edit parking lot" if lot else "Add parking lot" %}
 {% block title %}{{ heading }}{% endblock %}
 {% block content %}
 <div class="narrow">
-  <h1>{{ heading }}</h1>
+  {{ back(url_for("admin.all_lots"), "Parking lots") }}
+  <div class="page-head"><h1>{{ heading }}</h1></div>
   <form class="panel" method="post">
     {{ csrf() }}
-    {{ field("prime_location_name", "Location name", values, errors, required=true, maxlength=100) }}
-    {{ field("address", "Address", values, errors, multiline=true, required=true, maxlength=255) }}
-    {{ field("pin_code", "Pin code", values, errors, required=true, pattern="[1-9][0-9]{5}", title="6-digit pin code", inputmode="numeric") }}
-    {{ field("price_per_hour", "Price per hour (₹)", values, errors, type="number", hint="Existing bookings keep their old price." if lot else "", required=true, min=1, max=10000) }}
-    {{ field("maximum_number_of_spots", "Number of spots", values, errors, type="number", hint="Only free spots are removed if you lower this." if lot else "Spots are created for you.", required=true, min=1, max=500) }}
-    <button class="btn btn-primary">{{ "Save lot" if lot else "Add lot" }}</button>
-    <a class="btn btn-link" href="{{ url_for('admin.dashboard') }}">Cancel</a>
+    {{ field("prime_location_name", "Location name", values, errors, symbol="signpost", required=true, maxlength=100) }}
+    {{ field("address", "Address", values, errors, symbol="map-pin", multiline=true, required=true, maxlength=255) }}
+    {{ field("pin_code", "Pin code", values, errors, symbol="mailbox", required=true, pattern="[1-9][0-9]{5}", title="6-digit pin code", inputmode="numeric") }}
+    <div class="fields">
+      {{ field("price_per_hour", "Price per hour", values, errors, type="number", symbol="currency-inr", hint="Existing bookings keep their old price." if lot else "In whole rupees.", required=true, min=1, max=10000) }}
+      {{ field("maximum_number_of_spots", "Number of spots", values, errors, type="number", symbol="hash", hint="Only free spots are removed if you lower this." if lot else "Spots are created for you.", required=true, min=1, max=500) }}
+    </div>
+    <div class="actions mt-2">
+      <button class="btn btn-primary">{{ "Save lot" if lot else "Add lot" }}</button>
+      <a class="btn btn-quiet" href="{{ url_for('admin.all_lots') }}">Cancel</a>
+    </div>
   </form>
 </div>
 {% endblock %}

@@ -1,32 +1,35 @@
 {% extends "base.html" %}
-{% block title %}Summary{% endblock %}
+{% from "macros.html" import page_head, stat, empty %}
+{% block title %}Spending{% endblock %}
 {% block content %}
-<h1>Summary</h1>
-<dl class="figures">
-  <div><dt>Finished visits</dt><dd>{{ data.visits }}</dd></div>
-  <div><dt>Hours charged</dt><dd>{{ data.hours }}</dd></div>
-  <div><dt>Total spent</dt><dd>{{ data.spent|rupees }}</dd></div>
-</dl>
-{% if data.lots %}
-<div class="charts">
+{{ page_head("Spending", "wallet") }}
+<div class="stack">
+  <div class="stats">
+    {{ stat("Total spent", data.spent|rupees, "coins", tone="cream") }}
+    {{ stat("Finished visits", data.visits, "check") }}
+    {{ stat("Hours charged", data.hours, "timer", tone="peach") }}
+  </div>
+  {% if data.lots %}
+  <div class="split split-even">
+    <section class="panel">
+      <div class="panel-head"><h2>Spending by lot</h2></div>
+      <div class="chart" style="--rows: {{ data.lots|length }}"><canvas id="spent-chart" role="img" aria-label="Bar chart of spending by lot. The table below has the same figures."></canvas></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Visits by lot</h2></div>
+      <div class="chart" style="--rows: {{ data.lots|length }}"><canvas id="visits-chart" role="img" aria-label="Bar chart of visits by lot. The table below has the same figures."></canvas></div>
+    </section>
+  </div>
   <section class="panel">
-    <h2>Spending by lot</h2>
-    <div class="chart" style="--rows: {{ data.lots|length }}"><canvas id="spent-chart" role="img" aria-label="Bar chart of spending by lot. The table below has the same figures."></canvas></div>
+    <div class="panel-head"><h2>All lots you've used</h2></div>
+    <div class="table-responsive"><table class="table">
+      <thead><tr><th>Lot</th><th class="num">Visits</th><th class="num">Hours</th><th class="num">Spent</th></tr></thead>
+      <tbody>{% for row in data.lots %}<tr><td>{{ row.lot }}</td><td class="num">{{ row.visits }}</td><td class="num">{{ row.hours }}</td><td class="num">{{ row.spent|rupees }}</td></tr>{% endfor %}</tbody>
+    </table></div>
   </section>
-  <section class="panel">
-    <h2>Visits by lot</h2>
-    <div class="chart" style="--rows: {{ data.lots|length }}"><canvas id="visits-chart" role="img" aria-label="Bar chart of visits by lot. The table below has the same figures."></canvas></div>
-  </section>
+  {% else %}
+  <div class="panel">{% call empty("receipt", "Charts appear here after your first visit ends.") %}<a href="{{ url_for('user.dashboard') }}">Find a spot</a>{% endcall %}</div>
+  {% endif %}
 </div>
-<section class="panel mt-3">
-  <h2>All lots you've used</h2>
-  <div class="table-responsive"><table class="table mb-0">
-    <thead><tr><th>Lot</th><th class="text-end">Visits</th><th class="text-end">Hours</th><th class="text-end">Spent</th></tr></thead>
-    <tbody>{% for row in data.lots %}<tr><td>{{ row.lot }}</td><td class="text-end">{{ row.visits }}</td><td class="text-end">{{ row.hours }}</td><td class="text-end">{{ row.spent|rupees }}</td></tr>{% endfor %}</tbody>
-  </table></div>
-</section>
-{% else %}
-<div class="panel"><p class="mb-0">Charts appear here after your first visit ends. <a href="{{ url_for('user.dashboard') }}">Find a spot</a></p></div>
-{% endif %}
 {% endblock %}
 {% block scripts %}{% include "chart_scripts.html" %}{% endblock %}

@@ -1,15 +1,56 @@
 {% extends "base.html" %}
-{% from "macros.html" import lot_card, legend %}
-{% block title %}Parking lots{% endblock %}
+{% from "macros.html" import icon, banner, stat, fill_bar, legend, bookings_table, empty %}
+{% block title %}Dashboard{% endblock %}
 {% block content %}
-<div class="page-head">
-  <h1>Parking lots</h1>
-  <a class="btn btn-primary" href="{{ url_for('admin.new_lot') }}">Add lot</a>
+{% set occupied = data.spots|sum(attribute="occupied") %}
+{% set reserved = data.spots|sum(attribute="reserved") %}
+{% set available = data.spots|sum(attribute="available") %}
+{% set total = occupied + reserved + available %}
+<div class="stack">
+  {% call banner("Dashboard", "%s taken today, %s in the last 7 days."|format(data.daily[-1].amount|rupees, data.daily[-7:]|sum(attribute="amount")|rupees)) %}
+  <a class="btn btn-accent" href="{{ url_for('admin.new_lot') }}">{{ icon("plus") }} Add lot</a>
+  <a class="btn btn-ghost" href="{{ url_for('admin.all_lots') }}">See all spots</a>
+  {% endcall %}
+  <div class="stats">
+    {{ stat("Total revenue", data.total_revenue|rupees, "coins", note="From finished visits", tone="cream") }}
+    {{ stat("Vehicles parked", occupied, "car", note=reserved ~ " more reserved", tone="peach") }}
+    {{ stat("Free spots", available, "parking", note="of " ~ total ~ " in " ~ data.spots|length ~ (" lot" if data.spots|length == 1 else " lots")) }}
+    {{ stat("Users", user_count, "people", note="Registered accounts", tone="sky") }}
+  </div>
+
+  <div class="split split-wide">
+    <section class="panel">
+      <div class="panel-head"><h2>Revenue, last 14 days</h2><a href="{{ url_for('admin.summary') }}">See reports</a></div>
+      <div class="chart chart-tall"><canvas id="daily-chart" role="img" aria-label="Column chart of revenue for each of the last 14 days. The table below has the same figures."></canvas></div>
+      <details><summary>Show as table</summary>
+        <div class="scroll"><table class="table"><thead><tr><th>Day</th><th class="num">Revenue</th></tr></thead><tbody>
+        {% for row in data.daily|reverse %}<tr><td>{{ row.day }}</td><td class="num">{{ row.amount|rupees }}</td></tr>{% endfor %}
+        </tbody></table></div></details>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Lots right now</h2><a href="{{ url_for('admin.all_lots') }}">See lots</a></div>
+      {% if data.spots %}
+      <ul class="lot-list">
+        {% for lot in data.spots %}
+        {% set taken = lot.occupied + lot.reserved %}
+        <li>
+          <div><strong>{{ lot.lot }}</strong><span class="count">{{ taken }} of {{ taken + lot.available }} taken</span></div>
+          {{ fill_bar(lot.occupied, lot.reserved, lot.available) }}
+        </li>
+        {% endfor %}
+      </ul>
+      <div class="mt-4">{{ legend() }}</div>
+      {% else %}
+      {{ empty("parking", "No parking lots yet. Add one so users can start booking.") }}
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Latest bookings</h2></div>
+    {% if bookings %}{{ bookings_table(bookings) }}
+    {% else %}{{ empty("receipt", "Bookings show up here as soon as users make them.") }}{% endif %}
+  </section>
 </div>
-{% if lots %}
-{{ legend() }}
-<div class="lots">{% for lot in lots %}{{ lot_card(lot) }}{% endfor %}</div>
-{% else %}
-<div class="panel"><p class="mb-0">No parking lots yet. Add one so users can start booking.</p></div>
-{% endif %}
 {% endblock %}
+{% block scripts %}{% include "chart_scripts.html" %}{% endblock %}

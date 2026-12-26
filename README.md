@@ -4,7 +4,7 @@ A web app for running 4-wheeler parking lots. An admin sets up the lots; users f
 
 It follows the *Vehicle Parking App – V1* brief from the Modern Application Development I course (IIT Madras BS programme).
 
-![Admin view of parking lots with each spot's status](docs/images/admin-lots.jpg)
+![Admin dashboard with revenue, live lot status and the latest bookings](docs/images/admin-dashboard.jpg)
 
 ## Features
 
@@ -12,7 +12,7 @@ It follows the *Vehicle Parking App – V1* brief from the Modern Application De
 - Add, edit and delete parking lots. Spots are created from the lot's size.
 - See every spot as available, reserved or occupied, with vehicle and customer details.
 - Search by location, pin code, vehicle or user.
-- See revenue and spot use as charts.
+- See revenue, free spots and the latest bookings on one dashboard, with charts by day and by lot.
 
 **User**
 - Register, log in and edit a profile.
@@ -20,7 +20,9 @@ It follows the *Vehicle Parking App – V1* brief from the Modern Application De
 - Mark the vehicle as parked, then release the spot and see the cost.
 - See past bookings and a spending summary.
 
-![Admin summary with revenue and spot charts](docs/images/admin-summary.jpg)
+![Parking lots drawn as bays, with cars on the occupied spots](docs/images/admin-lots.jpg)
+
+![A user's open bookings and the lots they can book](docs/images/user-parking.jpg)
 
 ## Run it
 
@@ -38,11 +40,11 @@ Open http://127.0.0.1:5000. The database and admin account are created on the fi
 |---|---|---|
 | Admin | `admin@parking.local` | `admin123` |
 
-These details are for local demos only. To use others, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before the first run.
+These details are for local demos only. The login page fills them in when you pick the Admin card, until you change the password. To use others, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before the first run.
 
-To add sample lots, users and bookings, run `.venv\Scripts\python seed_demo.py`.
+To add sample lots, users and bookings, run `.venv\Scripts\python seed_demo.py`. The login page then lists the sample drivers; pick one to fill in its login.
 
-The pages load Bootstrap, Chart.js and fonts from a CDN, so you need an internet connection for the full design.
+The pages load Bootstrap, Phosphor icons, Chart.js and fonts from a CDN, so you need an internet connection for the full design.
 
 ## Tests
 
@@ -124,7 +126,7 @@ parking/
   services/         booking, billing, lot and search rules
   routes/           pages and API
   templates/        Jinja2 pages
-  static/           CSS and chart script
+  static/           CSS, pictures and chart script
 tests/
 ```
 

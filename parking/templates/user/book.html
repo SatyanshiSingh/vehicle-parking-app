@@ -1,20 +1,24 @@
 {% extends "base.html" %}
-{% from "macros.html" import field, csrf %}
+{% from "macros.html" import field, csrf, icon, back, lot_cover %}
 {% block title %}Book a spot{% endblock %}
 {% block content %}
 <div class="narrow">
-  <h1>Book a spot</h1>
+  {{ back(url_for("user.dashboard"), "My parking") }}
+  <div class="page-head"><h1>Book a spot</h1></div>
   <form class="panel" method="post">
     {{ csrf() }}
+    {{ lot_cover(lot) }}
     <dl class="facts">
-      <dt>Lot</dt><dd>{{ lot.prime_location_name }}<br>{{ lot.address }}, {{ lot.pin_code }}</dd>
-      <dt>Price</dt><dd>{{ lot.price_per_hour|rupees }} per hour</dd>
-      <dt>Free now</dt><dd>{{ lot.available_count }} of {{ lot.spots|length }}</dd>
+      <dt>{{ icon("map-pin") }} Lot</dt><dd><strong>{{ lot.prime_location_name }}</strong><br>{{ lot.address }}, {{ lot.pin_code }}</dd>
+      <dt>{{ icon("money-wavy") }} Price</dt><dd>{{ lot.price_per_hour|rupees }} per hour</dd>
+      <dt>{{ icon("garage") }} Free now</dt><dd>{{ lot.available_count }} of {{ lot.spots|length }}</dd>
     </dl>
     <p>You'll get the first free spot. Charging starts when you mark the vehicle as parked, and each started hour counts as a full hour.</p>
-    {{ field("vehicle_number", "Vehicle number", values, errors, hint="For example, MH12AB1234.", required=true, maxlength=15, autocapitalize="characters", autocomplete="off") }}
-    <button class="btn btn-primary">Reserve spot</button>
-    <a class="btn btn-link" href="{{ url_for('user.dashboard') }}">Cancel</a>
+    {{ field("vehicle_number", "Vehicle number", values, errors, symbol="car-profile", hint="For example, MH12AB1234.", required=true, maxlength=15, autocapitalize="characters", autocomplete="off") }}
+    <div class="actions">
+      <button class="btn btn-primary">Reserve spot</button>
+      <a class="btn btn-quiet" href="{{ url_for('user.dashboard') }}">Cancel</a>
+    </div>
   </form>
 </div>
 {% endblock %}

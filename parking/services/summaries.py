@@ -1,7 +1,10 @@
+from datetime import datetime, timedelta, timezone
+
 from sqlalchemy import func
+from sqlalchemy.orm import joinedload
 
 from ..extensions import db
-from ..models import ParkingLot, ParkingSpot, Reservation
+from ..models import ParkingLot, ParkingSpot, Reservation, utcnow
 from .billing import billed_hours
 from .lots import active_lots
 
@@ -40,7 +43,38 @@ def for_admin():
             for name, active, amount in revenue
         ],
         "spots": spots,
+        "daily": daily_revenue(),
     }
+
+
+def daily_revenue(days=14):
+    """Money taken on each of the last few days, by the day the vehicle left."""
+    today = datetime.now().date()
+    amounts = {today - timedelta(days=ago): 0 for ago in range(days - 1, -1, -1)}
+    visits = db.session.execute(
+        db.select(Reservation.leaving_timestamp, Reservation.total_cost).where(
+            Reservation.status == Reservation.RELEASED,
+            Reservation.leaving_timestamp >= utcnow() - timedelta(days=days),
+        )
+    )
+    for left, cost in visits:
+        day = left.replace(tzinfo=timezone.utc).astimezone().date()
+        if day in amounts:
+            amounts[day] += cost
+    return [{"day": day.isoformat(), "amount": cost} for day, cost in amounts.items()]
+
+
+def recent_bookings(limit=8):
+    """The newest bookings from every user."""
+    return db.session.scalars(
+        db.select(Reservation)
+        .options(
+            joinedload(Reservation.user),
+            joinedload(Reservation.spot).joinedload(ParkingSpot.lot),
+        )
+        .order_by(Reservation.id.desc())
+        .limit(limit)
+    ).all()
 
 
 def for_user(user):

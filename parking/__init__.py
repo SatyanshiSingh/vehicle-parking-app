@@ -103,3 +103,9 @@ def register_filters(app):
     @app.template_filter("rupees")
     def rupees(value):
         return "–" if value is None else f"₹{value:,}"
+
+    @app.template_filter("initials")
+    def initials(name):
+        """First letters of the first and last names, for the round avatars."""
+        words = name.split()
+        return "".join(word[0] for word in (words[:1] + words[1:][-1:])).upper()

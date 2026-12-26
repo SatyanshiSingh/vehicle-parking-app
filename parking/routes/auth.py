@@ -1,7 +1,7 @@
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
-from ..services import accounts
+from ..services import accounts, demo
 from ..services.validation import FormError
 
 bp = Blueprint("auth", __name__)
@@ -22,6 +22,11 @@ def index():
 def login():
     if current_user.is_authenticated:
         return redirect(home_url())
+    # The card only changes what the page shows. The account decides what you can open.
+    role = "admin" if request.args.get("as") == "admin" else "driver"
+    drivers = demo.drivers() if role == "driver" else []
+    picked = next((d for d in drivers if d.id == request.args.get("demo", type=int)), None)
+    page = {"role": role, "drivers": drivers, "picked": picked}
     if request.method == "POST":
         user = accounts.authenticate(
             request.form.get("email", ""), request.form.get("password", "")
@@ -30,8 +35,15 @@ def login():
             login_user(user)
             return redirect(home_url())
         flash("That email and password don't match an account.", "danger")
-        return render_template("auth/login.html", values=request.form), 401
-    return render_template("auth/login.html", values={})
+        return render_template("auth/login.html", values=request.form, **page), 401
+    values = {}
+    if role == "admin":
+        values = demo.admin_login()
+    elif picked:
+        values = demo.login_for(picked, demo.DRIVER_PASSWORD)
+    return render_template(
+        "auth/login.html", values=values, filled="password" in values, **page
+    )
 
 
 @bp.route("/register", methods=["GET", "POST"])

@@ -1,11 +1,10 @@
 {% extends "base.html" %}
-{% from "macros.html" import users_table %}
+{% from "macros.html" import page_head, users_table, empty %}
 {% block title %}Users{% endblock %}
 {% block content %}
-<h1>Registered users</h1>
+{{ page_head("Users", "people", users|length ~ " registered") }}
 <div class="panel">
-  {% if users %}
-  {{ users_table(users) }}
-  {% else %}<p class="mb-0">Nobody has registered yet.</p>{% endif %}
+  {% if users %}{{ users_table(users) }}
+  {% else %}{{ empty("people", "Nobody has registered yet.") }}{% endif %}
 </div>
 {% endblock %}

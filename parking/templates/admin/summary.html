@@ -1,34 +1,38 @@
 {% extends "base.html" %}
-{% block title %}Summary{% endblock %}
+{% from "macros.html" import page_head, stat, empty %}
+{% block title %}Reports{% endblock %}
 {% block content %}
-<h1>Summary</h1>
-<dl class="figures">
-  <div><dt>Total revenue</dt><dd>{{ data.total_revenue|rupees }}</dd></div>
-  <div><dt>Spots occupied</dt><dd>{{ data.spots|sum(attribute="occupied") }}</dd></div>
-  <div><dt>Spots reserved</dt><dd>{{ data.spots|sum(attribute="reserved") }}</dd></div>
-  <div><dt>Spots available</dt><dd>{{ data.spots|sum(attribute="available") }}</dd></div>
-</dl>
-<div class="charts">
-  <section class="panel">
-    <h2>Revenue by lot</h2>
-    {% if data.revenue %}
-    <div class="chart" style="--rows: {{ data.revenue|length }}"><canvas id="revenue-chart" role="img" aria-label="Bar chart of revenue by lot. The table below has the same figures."></canvas></div>
-    <details><summary>Show as table</summary>
-      <table class="table mb-0"><thead><tr><th>Lot</th><th class="text-end">Revenue</th></tr></thead><tbody>
-      {% for row in data.revenue %}<tr><td>{{ row.lot }}</td><td class="text-end">{{ row.amount|rupees }}</td></tr>{% endfor %}
-      </tbody></table></details>
-    {% else %}<p class="mb-0">Revenue appears once a vehicle has left.</p>{% endif %}
-  </section>
-  <section class="panel">
-    <h2>Spots right now</h2>
-    {% if data.spots %}
-    <div class="chart" style="--rows: {{ data.spots|length + 1 }}"><canvas id="spots-chart" role="img" aria-label="Stacked bar chart of occupied, reserved and available spots by lot. The table below has the same figures."></canvas></div>
-    <details><summary>Show as table</summary>
-      <table class="table mb-0"><thead><tr><th>Lot</th><th class="text-end">Occupied</th><th class="text-end">Reserved</th><th class="text-end">Available</th></tr></thead><tbody>
-      {% for row in data.spots %}<tr><td>{{ row.lot }}</td><td class="text-end">{{ row.occupied }}</td><td class="text-end">{{ row.reserved }}</td><td class="text-end">{{ row.available }}</td></tr>{% endfor %}
-      </tbody></table></details>
-    {% else %}<p class="mb-0">Add a lot to see its spots here.</p>{% endif %}
-  </section>
+{% set taken = data.spots|sum(attribute="occupied") + data.spots|sum(attribute="reserved") %}
+{% set total = taken + data.spots|sum(attribute="available") %}
+{{ page_head("Reports", "gauge") }}
+<div class="stack">
+  <div class="stats">
+    {{ stat("Total revenue", data.total_revenue|rupees, "coins", tone="cream") }}
+    {{ stat("Last 14 days", data.daily|sum(attribute="amount")|rupees, "calendar", tone="peach") }}
+    {{ stat("Spots in use", (100 * taken / total)|round|int ~ "%" if total else "–", "parking", note=taken ~ " of " ~ total ~ " spots") }}
+  </div>
+  <div class="split split-even align-items-start">
+    <section class="panel">
+      <div class="panel-head"><h2>Revenue by lot</h2></div>
+      {% if data.revenue %}
+      <div class="chart" style="--rows: {{ data.revenue|length }}"><canvas id="revenue-chart" role="img" aria-label="Bar chart of revenue by lot. The table below has the same figures."></canvas></div>
+      <details><summary>Show as table</summary>
+        <table class="table"><thead><tr><th>Lot</th><th class="num">Revenue</th></tr></thead><tbody>
+        {% for row in data.revenue %}<tr><td>{{ row.lot }}</td><td class="num">{{ row.amount|rupees }}</td></tr>{% endfor %}
+        </tbody></table></details>
+      {% else %}{{ empty("coins", "Revenue appears once a vehicle has left.") }}{% endif %}
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Spots right now</h2></div>
+      {% if data.spots %}
+      <div class="chart" style="--rows: {{ data.spots|length + 1 }}"><canvas id="spots-chart" role="img" aria-label="Stacked bar chart of occupied, reserved and available spots by lot. The table below has the same figures."></canvas></div>
+      <details><summary>Show as table</summary>
+        <table class="table"><thead><tr><th>Lot</th><th class="num">Occupied</th><th class="num">Reserved</th><th class="num">Available</th></tr></thead><tbody>
+        {% for row in data.spots %}<tr><td>{{ row.lot }}</td><td class="num">{{ row.occupied }}</td><td class="num">{{ row.reserved }}</td><td class="num">{{ row.available }}</td></tr>{% endfor %}
+        </tbody></table></details>
+      {% else %}{{ empty("parking", "Add a lot to see its spots here.") }}{% endif %}
+    </section>
+  </div>
 </div>
 {% endblock %}
 {% block scripts %}{% include "chart_scripts.html" %}{% endblock %}
