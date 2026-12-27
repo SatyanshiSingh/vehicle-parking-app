@@ -46,6 +46,16 @@ To add sample lots, users and bookings, run `.venv\Scripts\python seed_demo.py`.
 
 The pages load Bootstrap, Phosphor icons, Chart.js and fonts from a CDN, so you need an internet connection for the full design.
 
+## Put it online
+
+The app uses a local SQLite file, or a Postgres database when `DATABASE_URL` is set. To run it on Vercel:
+
+1. Import the repository. Vercel finds `app.py` by itself.
+2. Set `SECRET_KEY` (a long random text), `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+3. Add a Postgres database from the Storage tab, which sets `DATABASE_URL`, and redeploy.
+
+An online database has no default admin password, so the app won't start until you set one.
+
 ## Tests
 
 ```powershell
@@ -53,10 +63,13 @@ The pages load Bootstrap, Phosphor icons, Chart.js and fonts from a CDN, so you 
 .venv\Scripts\python -m pytest
 ```
 
+They use SQLite. To run them on Postgres, set `TEST_DATABASE_URL` to an empty database (`postgresql+psycopg://…`); its tables are deleted afterwards.
+
 ## How it works
 
 - **No double bookings.** A spot is claimed only if it's still free, and a unique index allows one open booking per spot and per vehicle. A test has eight people race for three spots.
 - **Pricing.** Charging starts when the vehicle is parked. Each started hour counts as a full hour, at the price from when the spot was booked.
+- **Indian time.** Times are stored in UTC and shown in Indian time, wherever the app runs.
 - **History is kept.** Deleted lots and spots are hidden, not erased, so past bookings and revenue stay correct.
 
 ```mermaid

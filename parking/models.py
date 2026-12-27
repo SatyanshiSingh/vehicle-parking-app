@@ -137,12 +137,14 @@ class Reservation(db.Model):
             "spot_id",
             unique=True,
             sqlite_where=text("status IN ('reserved', 'parked')"),
+            postgresql_where=text("status IN ('reserved', 'parked')"),
         ),
         Index(
             "one_open_booking_per_vehicle",
             "vehicle_number",
             unique=True,
             sqlite_where=text("status IN ('reserved', 'parked')"),
+            postgresql_where=text("status IN ('reserved', 'parked')"),
         ),
     )
 
