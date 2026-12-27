@@ -3,7 +3,7 @@ from datetime import date, datetime
 import pytest
 
 from parking import create_app
-from parking.config import database_url
+from parking.config import database_url, load_secret_key
 from parking.services import clock
 
 
@@ -16,6 +16,16 @@ from parking.services import clock
 def test_database_url(monkeypatch, given, expected):
     monkeypatch.setenv("DATABASE_URL", given)
     assert database_url() == expected
+
+
+def test_secret_key_from_the_environment_needs_no_folder(monkeypatch, tmp_path):
+    # Online servers don't let the app create files.
+    folder = tmp_path / "instance"
+    monkeypatch.setenv("SECRET_KEY", "from-settings")
+    assert load_secret_key(folder) == "from-settings"
+    assert not folder.exists()
+    monkeypatch.delenv("SECRET_KEY")
+    assert load_secret_key(folder) == load_secret_key(folder) != "from-settings"
 
 
 def test_times_are_shown_in_india(app):
