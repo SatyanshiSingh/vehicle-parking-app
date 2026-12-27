@@ -10,6 +10,7 @@ def load_secret_key(instance_path):
         return os.environ["SECRET_KEY"]
     key_file = Path(instance_path) / "secret_key"
     if not key_file.exists():
+        key_file.parent.mkdir(exist_ok=True)
         key_file.write_text(secrets.token_hex(32))
     return key_file.read_text().strip()
 

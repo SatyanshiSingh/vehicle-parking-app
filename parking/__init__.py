@@ -27,7 +27,6 @@ def create_app(test_config=None):
     if test_config:
         app.config.update(test_config)
     if not app.config.get("SECRET_KEY"):
-        Path(app.instance_path).mkdir(exist_ok=True)
         app.config["SECRET_KEY"] = load_secret_key(app.instance_path)
 
     db.init_app(app)
