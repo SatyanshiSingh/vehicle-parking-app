@@ -1,4 +1,4 @@
-from datetime import timezone
+import sqlite3
 from pathlib import Path
 
 from flask import Flask, flash, jsonify, redirect, render_template, request, url_for
@@ -8,12 +8,17 @@ from sqlalchemy.engine import Engine
 
 from .config import Config, load_secret_key
 from .extensions import csrf, db, login_manager
+from .services.clock import in_india
 
 
 @event.listens_for(Engine, "connect")
-def enable_foreign_keys(connection, _record):
-    """SQLite ignores foreign keys unless each connection turns them on."""
-    connection.execute("PRAGMA foreign_keys=ON")
+def set_up_connection(connection, _record):
+    if isinstance(connection, sqlite3.Connection):
+        # SQLite ignores foreign keys unless each connection turns them on.
+        connection.execute("PRAGMA foreign_keys=ON")
+    else:
+        # Online Postgres shares connections, which can break prepared statements.
+        connection.prepare_threshold = None
 
 
 def create_app(test_config=None):
@@ -94,11 +99,10 @@ def register_errors(app):
 def register_filters(app):
     @app.template_filter("local_time")
     def local_time(value):
-        """Show a stored UTC time in this computer's time zone."""
+        """Show a stored UTC time in Indian time."""
         if value is None:
             return "–"
-        local = value.replace(tzinfo=timezone.utc).astimezone()
-        return local.strftime("%d %b %Y, %I:%M %p")
+        return in_india(value).strftime("%d %b %Y, %I:%M %p")
 
     @app.template_filter("rupees")
     def rupees(value):

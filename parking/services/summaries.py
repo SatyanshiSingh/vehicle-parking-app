@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 from sqlalchemy import func
 from sqlalchemy.orm import joinedload
@@ -6,6 +6,7 @@ from sqlalchemy.orm import joinedload
 from ..extensions import db
 from ..models import ParkingLot, ParkingSpot, Reservation, utcnow
 from .billing import billed_hours
+from .clock import in_india, today
 from .lots import active_lots
 
 
@@ -49,8 +50,8 @@ def for_admin():
 
 def daily_revenue(days=14):
     """Money taken on each of the last few days, by the day the vehicle left."""
-    today = datetime.now().date()
-    amounts = {today - timedelta(days=ago): 0 for ago in range(days - 1, -1, -1)}
+    last = today()
+    amounts = {last - timedelta(days=ago): 0 for ago in range(days - 1, -1, -1)}
     visits = db.session.execute(
         db.select(Reservation.leaving_timestamp, Reservation.total_cost).where(
             Reservation.status == Reservation.RELEASED,
@@ -58,7 +59,7 @@ def daily_revenue(days=14):
         )
     )
     for left, cost in visits:
-        day = left.replace(tzinfo=timezone.utc).astimezone().date()
+        day = in_india(left).date()
         if day in amounts:
             amounts[day] += cost
     return [{"day": day.isoformat(), "amount": cost} for day, cost in amounts.items()]
